@@ -30,10 +30,19 @@ export default async function MyEquipmentPage() {
   const url = `/api/equipment?email=${encodeURIComponent(ownerEmail)}`;
 
   const res = await apiFetch(url);
-  
-  const data = await res.json();
 
-  const equipment: EquipmentTableRow[] = (data.equipment || []).map((e: ApiEquipment) => {
+  let data: { equipment?: ApiEquipment[] } | null = null;
+  if (res.ok) {
+    data = await res.json().catch(() => null);
+  } else {
+    console.error(
+      "[MyEquipmentPage] /api/equipment:",
+      res.status,
+      res.statusText,
+    );
+  }
+
+  const equipment: EquipmentTableRow[] = (data?.equipment || []).map((e: ApiEquipment) => {
     const row: EquipmentRow = {
       name: e.name || "Untitled",
       category: e.category || "Uncategorized",

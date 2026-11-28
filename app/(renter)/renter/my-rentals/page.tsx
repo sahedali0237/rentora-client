@@ -29,8 +29,18 @@ export default async function MyRentalsPage() {
   const bookingsRes = await apiFetch(
     `/api/bookings?email=${encodeURIComponent(email)}`,
   );
-  const bookingsData = await bookingsRes.json();
-  const rawBookings: ApiBooking[] = bookingsData.bookings || [];
+
+  let bookingsData: { bookings?: ApiBooking[] } | null = null;
+  if (bookingsRes.ok) {
+    bookingsData = await bookingsRes.json().catch(() => null);
+  } else {
+    console.error(
+      "[MyRentalsPage] /api/bookings:",
+      bookingsRes.status,
+      bookingsRes.statusText,
+    );
+  }
+  const rawBookings: ApiBooking[] = bookingsData?.bookings || [];
 
   // Fetch equipment for all booked equipment so the dialog can display
   // the name/image used by the ReviewDialog.
@@ -51,8 +61,8 @@ export default async function MyRentalsPage() {
             `/api/equipment/${encodeURIComponent(eid)}`,
           );
           if (!res.ok) return null;
-          const d = await res.json();
-          return d.equipment || d;
+          const d = await res.json().catch(() => null);
+          return d?.equipment || d || null;
         }),
       );
       allEquipment = results.filter((r): r is ApiEquipment => r !== null);
@@ -89,8 +99,8 @@ export default async function MyRentalsPage() {
             `/api/reviews?equipmentId=${encodeURIComponent(eid)}`,
           );
           if (!res.ok) return [];
-          const data = await res.json();
-          return (data.reviews || []) as ApiReview[];
+          const data = await res.json().catch(() => null);
+          return (data?.reviews || []) as ApiReview[];
         }),
       );
       const allReviews = results.flat() as Array<

@@ -31,19 +31,47 @@ async function OwnerDashboard() {
   const role = getActiveRole(session.user);
   const userId = session.user.id;
 
-  const equipRes = await apiFetch("/api/equipment?mine=true");
-  const equipData = await equipRes.json();
+  // Fetch equipment + bookings with per-call error handling so a failing
+  // API never throws an uncaught Server Components error (React #441).
+  let equipData: { equipment?: ApiEquipment[] } | null = null;
+  try {
+    const equipRes = await apiFetch("/api/equipment?mine=true");
+    if (equipRes.ok) {
+      equipData = await equipRes.json().catch(() => null);
+    } else {
+      console.error(
+        "[OwnerDashboard] /api/equipment?mine=true:",
+        equipRes.status,
+        equipRes.statusText,
+      );
+    }
+  } catch (error) {
+    console.error("[OwnerDashboard] /api/equipment?mine=true fetch error:", error);
+  }
 
-  const bookRes = await apiFetch("/api/bookings");
-  const bookData = await bookRes.json();
+  let bookData: { bookings?: ApiBooking[] } | null = null;
+  try {
+    const bookRes = await apiFetch("/api/bookings");
+    if (bookRes.ok) {
+      bookData = await bookRes.json().catch(() => null);
+    } else {
+      console.error(
+        "[OwnerDashboard] /api/bookings:",
+        bookRes.status,
+        bookRes.statusText,
+      );
+    }
+  } catch (error) {
+    console.error("[OwnerDashboard] /api/bookings fetch error:", error);
+  }
 
   // The /api/equipment?mine=true and /api/bookings endpoints already scope
   // results to the current user server-side (by ownerId / activeRole), so
   // filtering again on the client with a strict string compare would drop
   // every record when ownerId is stored/serialized differently (e.g.
   // ObjectId vs string). Trust the API's scoping.
-  const equipment: ApiEquipment[] = equipData.equipment || [];
-  const bookings: ApiBooking[] = bookData.bookings || [];
+  const equipment: ApiEquipment[] = equipData?.equipment || [];
+  const bookings: ApiBooking[] = bookData?.bookings || [];
 
   const totalEquipment = equipment.length;
   const completedRentals = bookings.filter((b) => b.status === "completed").length;

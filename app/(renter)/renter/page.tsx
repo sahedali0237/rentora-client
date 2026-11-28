@@ -11,10 +11,20 @@ export const instant = false;
 
 async function getRenterStats(userId: string) {
   const res = await apiFetch("/api/bookings");
-  const data = await res.json();
+
+  let data: { bookings?: ApiBooking[] } | null = null;
+  if (res.ok) {
+    data = await res.json().catch(() => null);
+  } else {
+    console.error(
+      "[RenterDashboard] /api/bookings:",
+      res.status,
+      res.statusText,
+    );
+  }
 
   void userId;
-  const bookings: ApiBooking[] = data.bookings || [];
+  const bookings: ApiBooking[] = data?.bookings || [];
 
   const totalRentals = bookings.length;
   const activeRentals = bookings.filter(

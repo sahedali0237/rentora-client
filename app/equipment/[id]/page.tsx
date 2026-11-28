@@ -44,14 +44,36 @@ export default async function EquipmentDetailsPage({
   }
 
   {
-    const data = await equipRes.json();
-    equipment = data.equipment || data;
+    let equipmentData: ApiEquipment | null = null;
+    try {
+      const parsed = await equipRes.json().catch(() => null);
+      equipmentData = parsed?.equipment || parsed || null;
+    } catch {
+      console.error(
+        "[EquipmentDetailsPage] /api/equipment/:id JSON parse failed:",
+        equipRes.status,
+        equipRes.statusText,
+      );
+    }
+    equipment = equipmentData;
   }
 
   if (reviewsRes.ok) {
-    const data = await reviewsRes.json();
-    reviews = data.reviews || [];
-    stats = data.stats || { averageRating: 0, totalReviews: 0 };
+    let reviewsData: ApiReview[] = [];
+    let statsData: ApiReviewStats = { averageRating: 0, totalReviews: 0 };
+    try {
+      const parsed = await reviewsRes.json().catch(() => null);
+      reviewsData = parsed?.reviews || [];
+      statsData = parsed?.stats || { averageRating: 0, totalReviews: 0 };
+    } catch {
+      console.error(
+        "[EquipmentDetailsPage] /api/reviews JSON parse failed:",
+        reviewsRes.status,
+        reviewsRes.statusText,
+      );
+    }
+    reviews = reviewsData;
+    stats = statsData;
   }
 
   // The listing exists but the API refused to return it to this viewer
